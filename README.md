@@ -13,9 +13,9 @@ Este sitio fue construido desde cero enfocándose en el rendimiento, la accesibi
 - **Estilos:** CSS puro / Custom Properties (Diseño *Glassmorphism* y Dark Mode nativo).
 - **Despliegue:** Vercel (CI/CD integrado con GitHub).
 
-## 🗄️ CMS / Backend
+## 🗄️ Integración con CMS Headless
 
-El contenido (posts, proyectos, categorías y métricas) se gestiona desde un **CMS hecho a medida** en `backend/` (FastAPI + SQLite) con panel de administración en `/admin`.
+Este repositorio contiene **únicamente el frontend público** en Astro:
 
-- El portafolio lee el contenido del CMS en **build-time** (variable `PUBLIC_CMS_BASE_URL`).
-- Al publicar/despublicar contenido, el CMS dispara un **rebuild** del sitio.
+- Consume los artículos publicados, plantillas (*design tokens*) y proyectos desde la API externa de [`cms-blogs`](https://github.com/angelcobos380-art/cms-blogs) mediante la variable `PUBLIC_CMS_BASE_URL`.
+- Al publicar o actualizar un artículo en el CMS, este dispara un webhook para reconstruir el sitio estático automáticamente.

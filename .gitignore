@@ -23,20 +23,5 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# python
-__pycache__/
-*.py[cod]
-*.db
-*.sqlite3
-venv/
-.venv/
-backend/venv/
-backend/.venv/
-backend/uploads/
-.pytest_cache/
-
-# README del backend se mantiene local (no se versiona)
-backend/README.md
-
 # Documentos de instrucciones/guías se mantienen locales (no se versionan)
 DEPLOYMENT.md

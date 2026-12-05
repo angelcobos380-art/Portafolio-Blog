@@ -93,12 +93,15 @@ a { color: inherit; }
 .brand-dragon {
   display: block;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
-  transition: transform 0.22s var(--ease-spring), filter 0.22s var(--ease-spring);
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+  mix-blend-mode: lighten;
+  transition: transform 0.22s var(--ease-spring);
 }
 .brand:hover .brand-dragon {
   transform: scale(1.08);
-  filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.45));
 }
 
 .topbar-nav {

@@ -90,15 +90,16 @@ a { color: inherit; }
   outline-offset: 4px;
   border-radius: 6px;
 }
-.dual-prism {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, var(--crimson) 0%, var(--cyan) 100%);
-  box-shadow: -3px 0 10px rgba(244, 63, 94, 0.5), 3px 0 10px rgba(56, 189, 248, 0.5);
-  transition: transform 0.22s var(--ease-spring);
+.brand-dragon {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+  transition: transform 0.22s var(--ease-spring), filter 0.22s var(--ease-spring);
 }
-.brand:hover .dual-prism { transform: rotate(45deg) scale(1.08); }
+.brand:hover .brand-dragon {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.45));
+}
 
 .topbar-nav {
   display: flex;

@@ -1,8 +1,0 @@
----
-interface Props { title: string; accent?: string; id?: string; }
-const { title, accent, id } = Astro.props;
----
-
-<div class="section-heading">
-  <h2 id={id}>{title} {accent && <span>{accent}</span>}</h2>
-</div>

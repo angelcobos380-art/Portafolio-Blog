@@ -1,35 +1,114 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SectionHeading from '../components/SectionHeading.astro';
+import PantheonCanvas from '../components/PantheonCanvas.astro';
+import SocialIcon from '../components/SocialIcon.astro';
 import { excerpt, getPublicPosts, getPublicProjects } from '../lib/cms';
 
-const projects = (await getPublicProjects()).map((project) => ({
-  title: project.title,
-  slug: project.slug,
-  web: project.demo_url,
-  featured: project.is_featured,
-  description: excerpt(project.description, 450),
-  stack: project.stack,
-}));
+const cmsProjects = await getPublicProjects();
+const cmsPosts = await getPublicPosts();
 
-const posts = (await getPublicPosts()).map((post) => ({
-  title: post.title,
-  slug: post.slug,
-  summary: post.excerpt?.trim() || 'Leer artículo completo.',
-  tags: post.tags,
-}));
+const devFallbackProjects =
+  import.meta.env.DEV && !import.meta.env.PUBLIC_CMS_BASE_URL
+    ? [
+        {
+          title: 'CMS Headless & API Pública',
+          slug: 'cms-headless',
+          web: 'https://portafolio-blog-nine.vercel.app/',
+          featured: true,
+          description:
+            'Sistema propio de gestión de contenido con autenticación JWT, plantillas dinámicas basadas en tokens y API REST en FastAPI consumida por un frontend estático en Astro.',
+          stack: ['Python', 'FastAPI', 'SQLite', 'Astro'],
+        },
+        {
+          title: 'V.I.T.A.L.I.S. — NASA Space Apps 2026',
+          slug: 'vitalis',
+          web: null,
+          featured: false,
+          description:
+            'Plataforma de procesamiento, umbrales y monitoreo de datos construida junto al equipo ROCKET durante el NASA Space Apps Challenge 2026.',
+          stack: ['Python', 'Data Processing', 'REST APIs'],
+        },
+      ]
+    : [];
+
+const projects =
+  cmsProjects.length > 0
+    ? cmsProjects.map((project) => ({
+        title: project.title,
+        slug: project.slug,
+        web: project.demo_url,
+        featured: project.is_featured,
+        description: excerpt(project.description, 450),
+        stack: project.stack,
+      }))
+    : devFallbackProjects;
+
+const devFallbackPosts =
+  import.meta.env.DEV && !import.meta.env.PUBLIC_CMS_BASE_URL
+    ? [
+        {
+          title: 'Cómo diseñé e integré mi propio CMS headless con FastAPI y Astro',
+          slug: 'cmsfastapi',
+          summary: 'Modelado relacional en SQLite, endpoints públicos paginados y renderizado estático.',
+          tags: ['Arquitectura'],
+        },
+      ]
+    : [];
+
+const posts =
+  cmsPosts.length > 0
+    ? cmsPosts.map((post) => ({
+        title: post.title,
+        slug: post.slug,
+        summary: post.excerpt?.trim() || 'Leer artículo completo.',
+        tags: post.tags,
+      }))
+    : devFallbackPosts;
 
 const email = 'angelcobos380@gmail.com';
 const contacts = [
-  { name: 'GitHub', handle: '@angelcobos380-art', href: 'https://github.com/angelcobos380-art', hint: 'Código y repositorios', icon: 'github' },
-  { name: 'LinkedIn', handle: 'Angel Marco Martinez', href: 'https://www.linkedin.com/in/angel-marco-martinez', hint: 'Perfil profesional', icon: 'linkedin' },
-  { name: 'Correo', handle: email, href: `mailto:${email}`, hint: 'Contacto directo', icon: 'mail' },
+  {
+    name: 'GitHub',
+    handle: '@angelcobos380-art',
+    href: 'https://github.com/angelcobos380-art',
+    icon: 'github',
+  },
+  {
+    name: 'LinkedIn',
+    handle: 'angel-marco-martinez',
+    href: 'https://www.linkedin.com/in/angel-marco-martinez',
+    icon: 'linkedin',
+  },
+  {
+    name: 'Correo',
+    handle: email,
+    href: `mailto:${email}`,
+    icon: 'mail',
+  },
 ];
-const icons: Record<string, string> = {
-  github: '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
-  linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
-  mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
-};
+
+const education = [
+  {
+    period: 'En curso',
+    title: 'Ingeniería en Desarrollo de Software',
+    org: 'Universidad Politécnica de Chiapas',
+  },
+  {
+    period: '2026',
+    title: 'NASA Space Apps Challenge',
+    org: 'V.I.T.A.L.I.S. · Equipo ROCKET',
+  },
+  {
+    period: 'En curso',
+    title: 'Data Science & AI · GCI World',
+    org: 'Laboratorio Matsuo-Iwasawa · Univ. de Tokio',
+  },
+  {
+    period: 'Especialidad',
+    title: 'Backend, APIs REST y Datos',
+    org: 'Python · FastAPI · Node.js · SQLite',
+  },
+];
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -37,119 +116,134 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 ---
 
 <Layout title="Angel Marco | Desarrollo de Software & Backend">
-  <div class="page-shell">
-    <section class="hero" id="inicio" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">Backend, APIs y datos construidos <span>con orden.</span></h1>
-        <p>Desarrollo APIs REST, modelos de datos y sistemas web con Python, FastAPI y Node.js. Cuido la lógica de negocio, la base de datos y el despliegue en producción.</p>
+  <div class="wrap">
+    <section class="hero-stage" id="inicio" aria-labelledby="hero-title">
+      <div class="hero-stage__copy">
+        <h1 id="hero-title">De la complejidad cruda a sistemas en orden.</h1>
+        <p class="lead">
+          Soy <strong>Angel Marco Martinez Cobos</strong>. Diseño y construyo APIs REST,
+          modelos relacionales y servicios web con <strong>Python</strong>, <strong>FastAPI</strong> y <strong>Node.js</strong>.
+        </p>
         <div class="hero-actions">
-          <a class="button" href="#proyectos">Ver proyectos <span aria-hidden="true">→</span></a>
-          <a class="text-link" href="https://github.com/angelcobos380-art" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <a class="btn-cyan" href="#proyectos">Explorar sistemas →</a>
+          <a
+            class="btn-glass"
+            href="https://github.com/angelcobos380-art"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <SocialIcon name="github" size={18} />
+            <span>GitHub ↗</span>
+          </a>
         </div>
       </div>
 
-      <dl class="hero-specs glass-panel" aria-label="Resumen técnico">
-        <div>
-          <dt>Stack principal</dt>
-          <dd>Python · FastAPI · Node.js</dd>
-        </div>
-        <div>
-          <dt>Datos y persistencia</dt>
-          <dd>SQLite · Modelado relacional</dd>
-        </div>
-        <div>
-          <dt>Formación actual</dt>
-          <dd>Ing. en Desarrollo de Software · GCI World (Univ. de Tokio)</dd>
-        </div>
-      </dl>
+      <PantheonCanvas />
     </section>
 
-    <section class="section" id="proyectos" aria-labelledby="projects-title">
-      <SectionHeading title="Proyectos" id="projects-title" />
-      <div class="project-grid">
-        {projects.length > 0 ? projects.map((project) => (
-          <article class="project-card glass-panel" data-view-slug={project.slug}>
-            {project.featured && <p class="project-card__label">Destacado</p>}
-            <h3>{project.title}</h3>
-            <p class="project-card__description">{project.description}</p>
-            <ul class="tags" aria-label={`Tecnologías de ${project.title}`}>{project.stack.map((technology) => <li>{technology}</li>)}</ul>
-            {project.web ? (
-              <a class="project-link" href={project.web} target="_blank" rel="noreferrer">Ver sitio en vivo <span aria-hidden="true">↗</span></a>
-            ) : (
-              <span class="project-link project-link--pending">En preparación</span>
-            )}
+    <section class="sec" id="proyectos" aria-labelledby="projects-title">
+      <div class="sec__head">
+        <h2 id="projects-title">Proyectos destacados</h2>
+      </div>
+      <div class="grid-projects">
+        {projects.length > 0 ? (
+          projects.map((project) => (
+            <article class="p-card" data-view-slug={project.slug}>
+              <div class="p-card__top">
+                {project.featured ? (
+                  <span class="role-tag">Destacado</span>
+                ) : (
+                  <span class="role-tag">Sistema</span>
+                )}
+                {project.web ? (
+                  <a class="live-badge" href={project.web} target="_blank" rel="noopener noreferrer">
+                    Sitio en vivo ↗
+                  </a>
+                ) : (
+                  <span class="wait-badge">En preparación</span>
+                )}
+              </div>
+              <h3>{project.title}</h3>
+              <p class="p-card__desc">{project.description}</p>
+              {project.stack.length > 0 && (
+                <ul class="chips" aria-label={`Tecnologías de ${project.title}`}>
+                  {project.stack.map((tech) => <li>{tech}</li>)}
+                </ul>
+              )}
+            </article>
+          ))
+        ) : (
+          <p class="empty-state">No hay proyectos publicados todavía.</p>
+        )}
+      </div>
+    </section>
+
+    <section class="sec" id="formacion" aria-labelledby="edu-title">
+      <div class="sec__head">
+        <h2 id="edu-title">Formación y trayectoria</h2>
+      </div>
+      <div class="grid-edu">
+        {education.map((item) => (
+          <article class="edu-card">
+            <code>{item.period}</code>
+            <strong>{item.title}</strong>
+            <span>{item.org}</span>
           </article>
-        )) : (
-          <p class="empty-state">No hay proyectos todavía.</p>
-        )}
-      </div>
-    </section>
-
-    <section class="credentials section" aria-labelledby="credentials-title">
-      <SectionHeading title="Formación y" accent="enfoque" id="credentials-title" />
-      <div class="credentials-grid">
-        <article class="credential glass-panel"><span>En curso</span><p>Ingeniería en Desarrollo de Software</p><strong>Universidad Politécnica de Chiapas</strong></article>
-        <article class="credential glass-panel"><span>2026</span><p>NASA Space Apps Challenge</p><strong>V.I.T.A.L.I.S. · Equipo ROCKET</strong></article>
-        <article class="credential glass-panel"><span>En curso</span><p>Data Science & AI · GCI World</p><strong>Laboratorio Matsuo-Iwasawa · Univ. de Tokio</strong></article>
-        <article class="credential glass-panel"><span>Stack</span><p>Backend & Datos</p><strong>Python · Node.js · SQLite</strong></article>
-      </div>
-    </section>
-
-    <section class="section" id="sobre-mi" aria-labelledby="about-title">
-      <SectionHeading title="¿Quién soy?" id="about-title" />
-      <div class="about-grid glass-panel">
-        <p>Me interesan los problemas que obligan a entender antes de resolver: una condición mal planteada, una integración que falla o un sistema que necesita orden.</p>
-        <div class="about-secondary">
-          <p>Este espacio reúne los sistemas que construyo y lo que documento en el proceso.</p>
-          <a class="text-link" href={`${base}historia`}>Leer mi historia <span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="blog" aria-labelledby="blog-title">
-      <SectionHeading title="Blog" id="blog-title" />
-      <div class="post-grid">
-        {posts.length > 0 ? posts.map((post) => (
-          <a class="post-card glass-panel" href={`${base}blog/${post.slug}`}>
-            <p class="post-tag">{post.tags[0] ?? 'Artículo'}</p>
-            <h3>{post.title}</h3>
-            <p>{post.summary}</p>
-            <span class="post-arrow" aria-hidden="true">↗</span>
-          </a>
-        )) : (
-          <p class="empty-state">No hay publicaciones todavía.</p>
-        )}
-      </div>
-    </section>
-
-    <section class="section" id="contacto" aria-labelledby="contact-title">
-      <SectionHeading title="Contacto y" accent="redes" id="contact-title" />
-      <div class="contact-grid">
-        {contacts.map((c) => (
-          <a class="contact-card glass-panel" href={c.href} target={c.icon === 'mail' ? undefined : '_blank'} rel="noreferrer">
-            <span class="contact-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={icons[c.icon]} />
-            </span>
-            <span class="contact-text">
-              <strong>{c.name}</strong>
-              <small>{c.hint}</small>
-            </span>
-            <span class="contact-handle">{c.handle}</span>
-            <span class="contact-arrow" aria-hidden="true">↗</span>
-          </a>
         ))}
       </div>
     </section>
 
-    <footer class="site-footer">
-      <p>© {new Date().getFullYear()} Angel Marco.</p>
-      <a href={`${base}#inicio`}>Volver arriba ↑</a>
-    </footer>
+    <div class="split-bottom">
+      <section class="sec" id="blog" aria-labelledby="blog-title">
+        <div class="sec__head">
+          <h2 id="blog-title">Notas técnicas</h2>
+          <a class="story-link" href={`${base}historia`}>Mi historia →</a>
+        </div>
+        <div class="stack-list-col">
+          {posts.length > 0 ? (
+            posts.map((post) => (
+              <a class="p-card post-box" href={`${base}blog/${post.slug}`}>
+                <span class="role-tag">{post.tags[0] ?? 'Artículo'}</span>
+                <h3>{post.title}</h3>
+                <p class="p-card__desc">{post.summary}</p>
+                <span class="read-cta">Leer artículo completo →</span>
+              </a>
+            ))
+          ) : (
+            <p class="empty-state">No hay publicaciones todavía.</p>
+          )}
+        </div>
+      </section>
+
+      <section class="sec" id="contacto" aria-labelledby="contact-title">
+        <div class="sec__head">
+          <h2 id="contact-title">Contacto directo</h2>
+        </div>
+        <div class="c-list">
+          {contacts.map((c) => (
+            <a
+              class="c-item"
+              href={c.href}
+              target={c.icon === 'mail' ? undefined : '_blank'}
+              rel={c.icon === 'mail' ? undefined : 'noopener noreferrer'}
+            >
+              <span class="c-icon">
+                <SocialIcon name={c.icon} size={21} />
+              </span>
+              <div class="c-info">
+                <strong>{c.name}</strong>
+                <code>{c.handle}</code>
+              </div>
+              <span class="c-arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
   </div>
 </Layout>
 
-<script>
-  const cmsBase = import.meta.env.PUBLIC_CMS_BASE_URL ?? '';
+<script define:vars={{ cmsBase: import.meta.env.PUBLIC_CMS_BASE_URL ?? '' }}>
   if (cmsBase) {
     document.querySelectorAll('[data-view-slug]').forEach((card) => {
       card.addEventListener('click', () => {

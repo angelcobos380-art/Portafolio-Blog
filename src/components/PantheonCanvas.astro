@@ -1,0 +1,191 @@
+<div class="canvas-box" aria-hidden="true">
+  <canvas id="pantheon-canvas" width="460" height="340"></canvas>
+  <div class="canvas-meta">
+    <span>PYTHON · FASTAPI · NODE.JS</span>
+    <span>SQLITE · ASTRO</span>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('pantheon-canvas');
+  if (canvas instanceof HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const logicalW = 460;
+    const logicalH = 340;
+
+    function syncCanvasResolution() {
+      if (!(canvas instanceof HTMLCanvasElement)) return 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(logicalW * dpr);
+      const targetH = Math.round(logicalH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return dpr;
+    }
+
+    interface Point3D {
+      x: number;
+      y: number;
+      z: number;
+    }
+    interface Fragment {
+      x: number;
+      y: number;
+      vx: number;
+      size: number;
+      crimson: boolean;
+    }
+
+    const points: Point3D[] = [];
+    const fragments: Fragment[] = [];
+
+    const rings = 26;
+    const perRing = 34;
+    for (let i = 0; i < rings; i++) {
+      const phi = (Math.PI * (i + 1)) / (rings + 1);
+      for (let j = 0; j < perRing; j++) {
+        const theta = (2 * Math.PI * j) / perRing;
+        const r = 92 + Math.sin(phi * 5) * 5 + Math.cos(theta * 3) * 4;
+        points.push({
+          x: r * Math.sin(phi) * Math.cos(theta),
+          y: r * Math.cos(phi) * 1.12,
+          z: r * Math.sin(phi) * Math.sin(theta),
+        });
+      }
+    }
+
+    for (let k = 0; k < 75; k++) {
+      fragments.push({
+        x: 28 + Math.random() * 165,
+        y: (Math.random() - 0.5) * 175,
+        vx: 0.25 + Math.random() * 0.52,
+        size: 1 + Math.random() * 2.1,
+        crimson: Math.random() > 0.45,
+      });
+    }
+
+    let angle = 0.4;
+    let targetTiltY = 0;
+    let currentTiltY = 0;
+    let isVisible = true;
+    let rafId = 0;
+
+    const parentBox = canvas.parentElement;
+    if (parentBox && !reducedMotion) {
+      parentBox.addEventListener('pointermove', (e) => {
+        const rect = parentBox.getBoundingClientRect();
+        const normY = (e.clientY - rect.top) / rect.height - 0.5;
+        targetTiltY = normY * 0.28;
+      });
+      parentBox.addEventListener('pointerleave', () => {
+        targetTiltY = 0;
+      });
+    }
+
+    function render() {
+      if (!ctx) return;
+      const dpr = syncCanvasResolution();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, logicalW, logicalH);
+
+      const g1 = ctx.createRadialGradient(
+        logicalW * 0.34,
+        logicalH * 0.55,
+        8,
+        logicalW * 0.34,
+        logicalH * 0.55,
+        145
+      );
+      g1.addColorStop(0, 'rgba(225, 29, 72, 0.24)');
+      g1.addColorStop(1, 'rgba(225, 29, 72, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      const g2 = ctx.createRadialGradient(
+        logicalW * 0.54,
+        logicalH * 0.28,
+        6,
+        logicalW * 0.54,
+        logicalH * 0.28,
+        155
+      );
+      g2.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      g2.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      currentTiltY += (targetTiltY - currentTiltY) * 0.08;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const cosT = Math.cos(currentTiltY);
+      const sinT = Math.sin(currentTiltY);
+      const cx = logicalW * 0.42;
+      const cy = logicalH * 0.5;
+
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        const rx = p.x * cos - p.z * sin;
+        const rz0 = p.x * sin + p.z * cos;
+        const ry = p.y * cosT - rz0 * sinT;
+        const rz = p.y * sinT + rz0 * cosT;
+
+        if (rx > 56 && i % 3 === 0) continue;
+
+        const scale = 280 / (280 + rz);
+        const sx = cx + rx * scale;
+        const sy = cy + ry * scale;
+        const alpha = Math.max(0.12, Math.min(0.95, (rz + 110) / 200));
+
+        if (ry < -26 || rx > 22) {
+          ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+        } else if (rx < -18) {
+          ctx.fillStyle = `rgba(244, 63, 94, ${alpha * 0.9})`;
+        } else {
+          ctx.fillStyle = `rgba(226, 232, 240, ${alpha * 0.75})`;
+        }
+
+        const sz = rz > 20 ? 1.8 : 1.2;
+        ctx.fillRect(sx, sy, sz, sz);
+      }
+
+      for (let k = 0; k < fragments.length; k++) {
+        const f = fragments[k];
+        if (!reducedMotion) {
+          f.x += f.vx;
+          if (f.x > 215) f.x = 24 + Math.random() * 28;
+        }
+        const fade = Math.max(0, 1 - (f.x - 24) / 195);
+        ctx.fillStyle = f.crimson
+          ? `rgba(244, 63, 94, ${fade * 0.85})`
+          : `rgba(56, 189, 248, ${fade * 0.9})`;
+        ctx.fillRect(cx + f.x, cy + f.y * 0.72, f.size, f.size);
+      }
+
+      if (!reducedMotion && isVisible) {
+        angle += 0.0045;
+        rafId = requestAnimationFrame(render);
+      }
+    }
+
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isVisible = entry.isIntersecting;
+        if (isVisible) {
+          cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(render);
+        } else {
+          cancelAnimationFrame(rafId);
+        }
+      });
+      io.observe(canvas);
+    }
+
+    render();
+  }
+</script>

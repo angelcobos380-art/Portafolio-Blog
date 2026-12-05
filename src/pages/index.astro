@@ -7,7 +7,8 @@ const projects = (await getPublicProjects()).map((project) => ({
   title: project.title,
   slug: project.slug,
   web: project.demo_url,
-  description: excerpt(project.description, 180),
+  featured: project.is_featured,
+  description: excerpt(project.description, 450),
   stack: project.stack,
 }));
 
@@ -18,12 +19,11 @@ const posts = (await getPublicPosts()).map((post) => ({
   tags: post.tags,
 }));
 
-// ✏️ Cambia estos datos por los tuyos
 const email = 'angelcobos380@gmail.com';
 const contacts = [
-  { name: 'GitHub', handle: '@angelcobos380-art', href: 'https://github.com/angelcobos380-art', hint: 'Mi código y proyectos', icon: 'github' },
+  { name: 'GitHub', handle: '@angelcobos380-art', href: 'https://github.com/angelcobos380-art', hint: 'Código y repositorios', icon: 'github' },
   { name: 'LinkedIn', handle: 'Angel Marco Martinez', href: 'https://www.linkedin.com/in/angel-marco-martinez', hint: 'Perfil profesional', icon: 'linkedin' },
-  { name: 'Correo', handle: email, href: `mailto:${email}`, hint: 'Escríbeme directo', icon: 'mail' },
+  { name: 'Correo', handle: email, href: `mailto:${email}`, hint: 'Contacto directo', icon: 'mail' },
 ];
 const icons: Record<string, string> = {
   github: '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',
@@ -38,29 +38,38 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
 <Layout title="Angel Marco | Desarrollo de Software & Backend">
   <div class="page-shell">
-    <header class="topbar" aria-label="Encabezado">
-      <p>Portafolio / 2026</p>
-    </header>
-
     <section class="hero" id="inicio" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">Backend · APIs · Datos</p>
-        <h1 id="hero-title">Lógica<br />inquieta,<br /><span>sistemas<br />en orden.</span></h1>
-        <p>Desarrollo APIs, modelos de datos y sistemas web con Python y Node.js. Me enfoco en que la lógica de negocio, la base de datos y el despliegue funcionen con orden.</p>
+        <h1 id="hero-title">Backend, APIs y datos construidos <span>con orden.</span></h1>
+        <p>Desarrollo APIs REST, modelos de datos y sistemas web con Python, FastAPI y Node.js. Cuido la lógica de negocio, la base de datos y el despliegue en producción.</p>
+        <div class="hero-actions">
+          <a class="button" href="#proyectos">Ver proyectos <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="https://github.com/angelcobos380-art" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
-      <div class="hero-window" aria-hidden="true">
-        <div class="window-bar"><span></span><span></span><span></span></div>
-        <p>currently.building()</p>
-        <strong>CMS propio + APIs<br />con Python y Node.js<span>.</span></strong>
-      </div>
+
+      <dl class="hero-specs glass-panel" aria-label="Resumen técnico">
+        <div>
+          <dt>Stack principal</dt>
+          <dd>Python · FastAPI · Node.js</dd>
+        </div>
+        <div>
+          <dt>Datos y persistencia</dt>
+          <dd>SQLite · Modelado relacional</dd>
+        </div>
+        <div>
+          <dt>Formación actual</dt>
+          <dd>Ing. en Desarrollo de Software · GCI World (Univ. de Tokio)</dd>
+        </div>
+      </dl>
     </section>
 
     <section class="section" id="proyectos" aria-labelledby="projects-title">
-      <SectionHeading number="01" title="Proyectos" id="projects-title" />
+      <SectionHeading title="Proyectos" id="projects-title" />
       <div class="project-grid">
-        {projects.length > 0 ? projects.map((project, index) => (
+        {projects.length > 0 ? projects.map((project) => (
           <article class="project-card glass-panel" data-view-slug={project.slug}>
-            <p class="project-card__label">Proyecto {String(index + 1).padStart(2, '0')}</p>
+            {project.featured && <p class="project-card__label">Destacado</p>}
             <h3>{project.title}</h3>
             <p class="project-card__description">{project.description}</p>
             <ul class="tags" aria-label={`Tecnologías de ${project.title}`}>{project.stack.map((technology) => <li>{technology}</li>)}</ul>
@@ -77,32 +86,32 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     </section>
 
     <section class="credentials section" aria-labelledby="credentials-title">
-      <SectionHeading number="02" title="Formación y" accent="enfoque" id="credentials-title" />
+      <SectionHeading title="Formación y" accent="enfoque" id="credentials-title" />
       <div class="credentials-grid">
-        <article class="credential glass-panel"><span aria-hidden="true">01 Cursando</span><p>Ingeniería en Desarrollo de Software</p><strong>Universidad Politécnica de Chiapas</strong></article>
-        <article class="credential glass-panel"><span aria-hidden="true">02 2026</span><p>NASA Space Apps Challenge</p><strong>V.I.T.A.L.I.S. · Equipo ROCKET</strong></article>
-        <article class="credential glass-panel"><span aria-hidden="true">03 Cursando</span><p>Data Science & AI <br> GCI World</p><strong>Laboratorio Matsuo-Iwasawa · Univ. de Tokio</strong></article>
-        <article class="credential glass-panel"><span aria-hidden="true">04 Enfoque</span><p>Backend & Datos</p><strong>Python · Node.js · SQLite</strong></article>
+        <article class="credential glass-panel"><span>En curso</span><p>Ingeniería en Desarrollo de Software</p><strong>Universidad Politécnica de Chiapas</strong></article>
+        <article class="credential glass-panel"><span>2026</span><p>NASA Space Apps Challenge</p><strong>V.I.T.A.L.I.S. · Equipo ROCKET</strong></article>
+        <article class="credential glass-panel"><span>En curso</span><p>Data Science & AI · GCI World</p><strong>Laboratorio Matsuo-Iwasawa · Univ. de Tokio</strong></article>
+        <article class="credential glass-panel"><span>Stack</span><p>Backend & Datos</p><strong>Python · Node.js · SQLite</strong></article>
       </div>
     </section>
 
     <section class="section" id="sobre-mi" aria-labelledby="about-title">
-      <SectionHeading number="03" title="¿Quién soy?" id="about-title" />
+      <SectionHeading title="¿Quién soy?" id="about-title" />
       <div class="about-grid glass-panel">
         <p>Me interesan los problemas que obligan a entender antes de resolver: una condición mal planteada, una integración que falla o un sistema que necesita orden.</p>
-        <p>Este espacio reúne lo que construyo y lo que voy aprendiendo. Para el contexto completo, abre mi historia desde el panel lateral.</p>
+        <div class="about-secondary">
+          <p>Este espacio reúne los sistemas que construyo y lo que documento en el proceso.</p>
+          <a class="text-link" href={`${base}historia`}>Leer mi historia <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </section>
 
     <section class="section" id="blog" aria-labelledby="blog-title">
-      <div class="blog-heading">
-        <SectionHeading number="04" title="Blog" id="blog-title" />
-        <p>Notas sobre lo que construyo y aprendo en el camino.</p>
-      </div>
+      <SectionHeading title="Blog" id="blog-title" />
       <div class="post-grid">
         {posts.length > 0 ? posts.map((post) => (
           <a class="post-card glass-panel" href={`${base}blog/${post.slug}`}>
-            <p class="post-tag">{post.tags[0] ?? 'Blog'}</p>
+            <p class="post-tag">{post.tags[0] ?? 'Artículo'}</p>
             <h3>{post.title}</h3>
             <p>{post.summary}</p>
             <span class="post-arrow" aria-hidden="true">↗</span>
@@ -114,15 +123,12 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     </section>
 
     <section class="section" id="contacto" aria-labelledby="contact-title">
-      <div class="blog-heading">
-        <SectionHeading number="05" title="Contacto y" accent="redes" id="contact-title" />
-        <p>¿Tienes una idea, una oportunidad o solo ganas de platicar? Aquí me encuentras.</p>
-      </div>
+      <SectionHeading title="Contacto y" accent="redes" id="contact-title" />
       <div class="contact-grid">
         {contacts.map((c) => (
           <a class="contact-card glass-panel" href={c.href} target={c.icon === 'mail' ? undefined : '_blank'} rel="noreferrer">
             <span class="contact-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={icons[c.icon]} />
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={icons[c.icon]} />
             </span>
             <span class="contact-text">
               <strong>{c.name}</strong>
@@ -136,7 +142,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     </section>
 
     <footer class="site-footer">
-      <p>© {new Date().getFullYear()} Angel Marco. Hecho con curiosidad y Astro.</p>
+      <p>© {new Date().getFullYear()} Angel Marco.</p>
       <a href={`${base}#inicio`}>Volver arriba ↑</a>
     </footer>
   </div>
@@ -153,4 +159,3 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     });
   }
 </script>
-

@@ -40,7 +40,6 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
     <article class={`post-article post-article--${headerStyle}`} data-has-template={Boolean(post.template)}>
       <header class="post-header">
-        <p class="eyebrow">Blog</p>
         <h1>{post.title}</h1>
 
         {post.excerpt && <p class="post-excerpt">{post.excerpt}</p>}
@@ -65,8 +64,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   </div>
 </Layout>
 
-<script define:vars={{ slug: post.slug }}>
-  const cmsBase = import.meta.env.PUBLIC_CMS_BASE_URL ?? '';
+<script define:vars={{ slug: post.slug, cmsBase: import.meta.env.PUBLIC_CMS_BASE_URL ?? '' }}>
   if (cmsBase) {
     navigator.sendBeacon(`${cmsBase}/public/posts/${slug}/view`);
   }

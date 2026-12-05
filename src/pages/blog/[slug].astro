@@ -34,10 +34,6 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
 <Layout title={pageTitle} description={pageDescription} ogImage={pageOgImage}>
   <div class="post-detail" style={templateStyle || undefined}>
-    <header class="topbar" aria-label="Encabezado">
-      <p>Blog / {post.slug}</p>
-    </header>
-
     <article class={`post-article post-article--${headerStyle}`} data-has-template={Boolean(post.template)}>
       <header class="post-header">
         <h1>{post.title}</h1>
@@ -45,7 +41,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         {post.excerpt && <p class="post-excerpt">{post.excerpt}</p>}
 
         {post.tags.length > 0 && (
-          <ul class="tags" aria-label="Etiquetas">
+          <ul class="stack-list" aria-label="Etiquetas">
             {post.tags.map((tag) => <li>{tag}</li>)}
           </ul>
         )}
@@ -79,14 +75,14 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
   .post-article {
     font-family: var(--cms-body-font, inherit);
-    color: var(--cms-text, var(--text));
+    color: var(--cms-text, var(--ink));
   }
 
   .post-article--editorial-centered .post-header {
     text-align: center;
   }
 
-  .post-article--editorial-centered .tags {
+  .post-article--editorial-centered .stack-list {
     justify-content: center;
   }
 
@@ -94,10 +90,10 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     max-width: 22ch;
     margin: .6rem 0 1.25rem;
     font-family: var(--cms-heading-font, inherit);
-    font-size: clamp(2.2rem, 5.5vw, 3.8rem);
-    line-height: 1.02;
-    letter-spacing: -.05em;
-    color: var(--cms-text, var(--text));
+    font-size: clamp(2.1rem, 4.8vw, 3.4rem);
+    line-height: 1.06;
+    letter-spacing: -.03em;
+    color: var(--cms-text, var(--ink));
   }
 
   .post-article--editorial-centered h1 {
@@ -106,7 +102,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
   .post-excerpt {
     margin: 0 0 1.25rem;
-    color: var(--cms-text-muted, var(--muted));
+    color: var(--cms-text-muted, var(--ink-muted));
     font-size: 1.08rem;
     line-height: 1.65;
   }
@@ -125,7 +121,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
   .post-body {
     margin-top: 2rem;
-    color: var(--cms-text, var(--text));
+    color: var(--cms-text, var(--ink));
     font-size: var(--cms-base-size, 1.05rem);
     line-height: var(--cms-line-height, 1.8);
   }
@@ -133,18 +129,18 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   .post-body :global(h2),
   .post-body :global(h3) {
     margin: 2.2rem 0 .85rem;
-    font-family: var(--cms-heading-font, inherit);
-    color: var(--cms-text, var(--text));
-    letter-spacing: -.03em;
+    font-family: var(--cms-heading-font, 'Space Grotesk', sans-serif);
+    color: var(--cms-text, var(--ink));
+    letter-spacing: -.025em;
   }
 
   .post-body :global(p) {
     margin: 0 0 1.25rem;
-    color: var(--cms-text-muted, var(--muted));
+    color: var(--cms-text-muted, var(--ink-muted));
   }
 
   .post-body :global(a) {
-    color: var(--cms-link, var(--accent));
+    color: var(--cms-link, var(--cyan));
     text-decoration: underline;
     text-underline-offset: 3px;
   }

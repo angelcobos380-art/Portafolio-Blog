@@ -231,6 +231,13 @@ a { color: inherit; }
 }
 
 /* Sections */
+#inicio,
+#proyectos,
+#formacion,
+#blog,
+#contacto {
+  scroll-margin-top: 84px;
+}
 .sec {
   margin-top: clamp(2.75rem, 5.5vw, 4rem);
 }

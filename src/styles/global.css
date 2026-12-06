@@ -90,17 +90,12 @@ a { color: inherit; }
   outline-offset: 4px;
   border-radius: 6px;
 }
-.brand-dragon {
+.brand-mark {
   display: block;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  object-fit: cover;
-  border-radius: 6px;
-  mix-blend-mode: lighten;
   transition: transform 0.22s var(--ease-spring);
 }
-.brand:hover .brand-dragon {
+.brand:hover .brand-mark {
   transform: scale(1.08);
 }
 

@@ -452,9 +452,9 @@ a.p-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .c-info strong { font-size: 0.95rem; }
 .c-info code {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.76rem;
+  font-size: clamp(0.68rem, 2.8vw, 0.76rem);
   color: var(--ink-muted);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .c-arrow {
   margin-left: auto;

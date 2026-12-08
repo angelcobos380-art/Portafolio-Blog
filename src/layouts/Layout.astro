@@ -5,12 +5,14 @@ interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
+  ogType?: 'website' | 'article';
 }
 
 const {
   title = 'Angel Marco | Desarrollo de Software & Backend',
   description = 'Portafolio de Angel Marco Martinez Cobos: APIs REST, modelado de datos y sistemas backend con Python, FastAPI y Node.js.',
   ogImage,
+  ogType = 'website',
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.url);
@@ -27,7 +29,19 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalURL} />
     {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="Notas técnicas — Angel Marco"
+      href={`${base}rss.xml`}
+    />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />

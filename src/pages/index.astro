@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import PantheonCanvas from '../components/PantheonCanvas.astro';
 import SocialIcon from '../components/SocialIcon.astro';
-import { excerpt, getPublicPosts, getPublicProjects } from '../lib/cms';
+import { excerpt, formatDateEs, getPublicPosts, getPublicProjects } from '../lib/cms';
 
 const cmsProjects = await getPublicProjects();
 const cmsPosts = await getPublicPosts();
@@ -15,6 +15,7 @@ const devFallbackProjects =
           slug: 'cms-headless',
           web: 'https://portafolio-blog-nine.vercel.app/',
           featured: true,
+          coverImage: null as string | null,
           description:
             'Sistema propio de gestión de contenido con autenticación JWT, plantillas dinámicas basadas en tokens y API REST en FastAPI consumida por un frontend estático en Astro.',
           stack: ['Python', 'FastAPI', 'SQLite', 'Astro'],
@@ -24,6 +25,7 @@ const devFallbackProjects =
           slug: 'vitalis',
           web: null,
           featured: false,
+          coverImage: null as string | null,
           description:
             'Plataforma de procesamiento, umbrales y monitoreo de datos construida junto al equipo ROCKET durante el NASA Space Apps Challenge 2026.',
           stack: ['Python', 'Data Processing', 'REST APIs'],
@@ -38,6 +40,7 @@ const projects =
         slug: project.slug,
         web: project.demo_url,
         featured: project.is_featured,
+        coverImage: project.cover_image_url,
         description: excerpt(project.description, 450),
         stack: project.stack,
       }))
@@ -51,17 +54,21 @@ const devFallbackPosts =
           slug: 'cmsfastapi',
           summary: 'Modelado relacional en SQLite, endpoints públicos paginados y renderizado estático.',
           tags: ['Arquitectura'],
+          coverImage: null as string | null,
+          publishedLabel: null as string | null,
         },
       ]
     : [];
 
 const posts =
   cmsPosts.length > 0
-    ? cmsPosts.map((post) => ({
+    ? cmsPosts.slice(0, 4).map((post) => ({
         title: post.title,
         slug: post.slug,
         summary: post.excerpt?.trim() || 'Leer artículo completo.',
         tags: post.tags,
+        coverImage: post.cover_image_url,
+        publishedLabel: formatDateEs(post.published_at),
       }))
     : devFallbackPosts;
 
@@ -164,6 +171,11 @@ const base = import.meta.env.BASE_URL.endsWith('/')
                 )}
               </div>
               <h3>{project.title}</h3>
+              {project.coverImage && (
+                <div class="p-card__media">
+                  <img src={project.coverImage} alt={project.title} loading="lazy" />
+                </div>
+              )}
               <p class="p-card__desc">{project.description}</p>
               {project.stack.length > 0 && (
                 <ul class="chips" aria-label={`Tecnologías de ${project.title}`}>
@@ -197,14 +209,22 @@ const base = import.meta.env.BASE_URL.endsWith('/')
       <section class="sec" id="blog" aria-labelledby="blog-title">
         <div class="sec__head">
           <h2 id="blog-title">Notas técnicas</h2>
-          <a class="story-link" href={`${base}historia`}>Mi historia →</a>
+          <a class="story-link" href={`${base}blog`}>Todas las notas ({cmsPosts.length || posts.length}) →</a>
         </div>
         <div class="stack-list-col">
           {posts.length > 0 ? (
             posts.map((post) => (
               <a class="p-card post-box" href={`${base}blog/${post.slug}`}>
-                <span class="role-tag">{post.tags[0] ?? 'Artículo'}</span>
+                <div class="p-card__top">
+                  <span class="role-tag">{post.tags[0] ?? 'Artículo'}</span>
+                  {post.publishedLabel && <span class="post-date">{post.publishedLabel}</span>}
+                </div>
                 <h3>{post.title}</h3>
+                {post.coverImage && (
+                  <div class="p-card__media">
+                    <img src={post.coverImage} alt={post.title} loading="lazy" />
+                  </div>
+                )}
                 <p class="p-card__desc">{post.summary}</p>
                 <span class="read-cta">Leer artículo completo →</span>
               </a>

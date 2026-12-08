@@ -1,8 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import {
+  formatDateEs,
   getPostBySlug,
   getPublicPosts,
+  readingTimeMinutes,
   renderMarkdown,
   tokensToCssVars,
   type PublicPostDetail,
@@ -10,17 +12,26 @@ import {
 
 export async function getStaticPaths() {
   const posts = await getPublicPosts();
-  const detailed = await Promise.all(posts.map((item) => getPostBySlug(item.slug)));
-  return detailed
-    .filter((post): post is PublicPostDetail => post !== null)
-    .map((post) => ({
-      params: { slug: post.slug },
-      props: { post },
-    }));
+  const detailed = (await Promise.all(posts.map((item) => getPostBySlug(item.slug)))).filter(
+    (post): post is PublicPostDetail => post !== null,
+  );
+  return detailed.map((post, index) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      prevPost: index > 0 ? { slug: detailed[index - 1].slug, title: detailed[index - 1].title } : null,
+      nextPost:
+        index < detailed.length - 1
+          ? { slug: detailed[index + 1].slug, title: detailed[index + 1].title }
+          : null,
+    },
+  }));
 }
 
-const { post } = Astro.props;
+const { post, prevPost, nextPost } = Astro.props;
 const html = post.content_html || renderMarkdown(post.content ?? '');
+const readMinutes = readingTimeMinutes(html);
+const publishedLabel = formatDateEs(post.published_at);
 const templateStyle = tokensToCssVars(post.template?.tokens);
 const headerStyle = post.template?.tokens?.layout?.headerStyle ?? 'minimal';
 const pageTitle = post.seo?.title || `${post.title} — Angel Marco`;
@@ -32,17 +43,27 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`;
 ---
 
-<Layout title={pageTitle} description={pageDescription} ogImage={pageOgImage}>
+<Layout title={pageTitle} description={pageDescription} ogImage={pageOgImage} ogType="article">
   <div class="post-detail" style={templateStyle || undefined}>
     <article class={`post-article post-article--${headerStyle}`} data-has-template={Boolean(post.template)}>
       <header class="post-header">
+        <div class="post-meta">
+          {publishedLabel && <span>{publishedLabel}</span>}
+          {publishedLabel && <span aria-hidden="true">·</span>}
+          <span>{readMinutes} min de lectura</span>
+        </div>
+
         <h1>{post.title}</h1>
 
         {post.excerpt && <p class="post-excerpt">{post.excerpt}</p>}
 
         {post.tags.length > 0 && (
           <ul class="stack-list" aria-label="Etiquetas">
-            {post.tags.map((tag) => <li>{tag}</li>)}
+            {post.tags.map((tag) => (
+              <li>
+                <a href={`${base}blog?tag=${encodeURIComponent(tag)}`}>{tag}</a>
+              </li>
+            ))}
           </ul>
         )}
       </header>
@@ -53,9 +74,38 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         </figure>
       )}
 
+      <nav class="post-toc" id="post-toc" aria-label="Índice del artículo" hidden>
+        <p class="post-toc__title">En este artículo</p>
+        <ul id="post-toc-list"></ul>
+      </nav>
+
       <div class="post-body" set:html={html} />
 
-      <a class="post-back" href={`${base}#blog`}>← Volver al blog</a>
+      <div class="post-actions">
+        <a class="post-back" href={`${base}blog`}>← Todas las notas</a>
+        <button type="button" class="copy-link-btn" id="copy-post-link">
+          Copiar enlace
+        </button>
+      </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="post-nav" aria-label="Navegación entre artículos">
+          {prevPost ? (
+            <a class="post-nav__card" href={`${base}blog/${prevPost.slug}`}>
+              <span class="post-nav__label">← Anterior</span>
+              <strong>{prevPost.title}</strong>
+            </a>
+          ) : (
+            <span />
+          )}
+          {nextPost && (
+            <a class="post-nav__card post-nav__card--next" href={`${base}blog/${nextPost.slug}`}>
+              <span class="post-nav__label">Siguiente →</span>
+              <strong>{nextPost.title}</strong>
+            </a>
+          )}
+        </nav>
+      )}
     </article>
   </div>
 </Layout>
@@ -63,6 +113,70 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 <script define:vars={{ slug: post.slug, cmsBase: import.meta.env.PUBLIC_CMS_BASE_URL ?? '' }}>
   if (cmsBase) {
     navigator.sendBeacon(`${cmsBase}/public/posts/${slug}/view`);
+  }
+
+  // Índice automático H2 / H3
+  const tocNav = document.getElementById('post-toc');
+  const tocList = document.getElementById('post-toc-list');
+  const headings = Array.from(document.querySelectorAll('.post-body h2, .post-body h3'));
+  if (tocNav && tocList && headings.length >= 2) {
+    headings.forEach((heading, idx) => {
+      if (!heading.id) {
+        const raw = (heading.textContent || `seccion-${idx + 1}`)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        heading.id = raw || `seccion-${idx + 1}`;
+      }
+      const li = document.createElement('li');
+      if (heading.tagName === 'H3') li.className = 'is-sub';
+      const a = document.createElement('a');
+      a.href = `#${heading.id}`;
+      a.textContent = heading.textContent || '';
+      li.appendChild(a);
+      tocList.appendChild(li);
+    });
+    tocNav.hidden = false;
+  }
+
+  // Botón copiar en bloques de código
+  document.querySelectorAll('.post-body pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'code-copy-btn';
+    btn.textContent = 'Copiar';
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent || '');
+        btn.textContent = 'Copiado';
+        setTimeout(() => {
+          btn.textContent = 'Copiar';
+        }, 1800);
+      } catch {
+        btn.textContent = 'Error';
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // Copiar enlace del artículo
+  const copyLinkBtn = document.getElementById('copy-post-link');
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyLinkBtn.textContent = 'Enlace copiado';
+        setTimeout(() => {
+          copyLinkBtn.textContent = 'Copiar enlace';
+        }, 1800);
+      } catch {
+        copyLinkBtn.textContent = 'No se pudo copiar';
+      }
+    });
   }
 </script>
 
@@ -216,28 +330,163 @@ const base = import.meta.env.BASE_URL.endsWith('/')
     margin: 1.5rem 0;
     padding: 1rem 1.15rem;
     border-radius: 10px;
-    border-left: 4px solid var(--cms-accent, var(--accent));
+    border: 1px solid var(--cms-border, var(--line));
     background: var(--cms-surface, rgba(255, 255, 255, .04));
   }
 
   .post-body :global(.callout-info) {
     background: var(--cms-callout-info-bg, rgba(56, 189, 248, .12));
-    border-left-color: var(--cms-callout-info-border, #38bdf8);
+    border-color: color-mix(in srgb, var(--cms-callout-info-border, #38bdf8) 45%, transparent);
   }
 
   .post-body :global(.callout-tip) {
     background: var(--cms-callout-tip-bg, rgba(34, 197, 94, .12));
-    border-left-color: var(--cms-callout-tip-border, #22c55e);
+    border-color: color-mix(in srgb, var(--cms-callout-tip-border, #22c55e) 45%, transparent);
   }
 
   .post-body :global(.callout-warning) {
     background: var(--cms-callout-warning-bg, rgba(234, 179, 8, .12));
-    border-left-color: var(--cms-callout-warning-border, #eab308);
+    border-color: color-mix(in srgb, var(--cms-callout-warning-border, #eab308) 45%, transparent);
   }
 
   .post-body :global(.callout-danger) {
     background: var(--cms-callout-danger-bg, rgba(227, 75, 78, .14));
-    border-left-color: var(--cms-callout-danger-border, #e34b4e);
+    border-color: color-mix(in srgb, var(--cms-callout-danger-border, #e34b4e) 45%, transparent);
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    font-size: .85rem;
+    color: var(--cms-text-muted, var(--muted));
+    margin-bottom: .75rem;
+  }
+
+  .post-article--editorial-centered .post-meta {
+    justify-content: center;
+  }
+
+  .stack-list a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .post-toc {
+    margin: 1.5rem 0 2rem;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--cms-border, var(--line));
+    background: var(--cms-surface, rgba(255, 255, 255, .03));
+  }
+
+  .post-toc__title {
+    margin: 0 0 .6rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--cms-text-muted, var(--muted));
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  .post-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: .35rem;
+  }
+
+  .post-toc li.is-sub {
+    padding-left: 1rem;
+  }
+
+  .post-toc a {
+    color: var(--cms-text, var(--ink));
+    text-decoration: none;
+    font-size: .92rem;
+  }
+
+  .post-toc a:hover {
+    color: var(--cms-accent, var(--accent));
+  }
+
+  .post-body :global(pre) {
+    position: relative;
+  }
+
+  .post-body :global(.code-copy-btn) {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    padding: .25rem .6rem;
+    border-radius: 6px;
+    border: 1px solid var(--cms-border, var(--line));
+    background: var(--cms-surface, rgba(15, 23, 42, .85));
+    color: var(--cms-text, #f8fafc);
+    font-size: .75rem;
+    cursor: pointer;
+  }
+
+  .post-actions {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--cms-border, var(--line));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .post-back {
+    margin-top: 0;
+  }
+
+  .copy-link-btn {
+    padding: .45rem .9rem;
+    border-radius: 8px;
+    border: 1px solid var(--cms-border, var(--line));
+    background: transparent;
+    color: var(--cms-text, var(--ink));
+    font-size: .85rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .copy-link-btn:hover {
+    border-color: var(--cms-accent, var(--accent));
+  }
+
+  .post-nav {
+    margin-top: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .post-nav__card {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--cms-border, var(--line));
+    text-decoration: none;
+    color: var(--cms-text, var(--ink));
+  }
+
+  .post-nav__card--next {
+    text-align: right;
+  }
+
+  .post-nav__card:hover {
+    border-color: var(--cms-accent, var(--accent));
+  }
+
+  .post-nav__label {
+    font-size: .78rem;
+    color: var(--cms-text-muted, var(--muted));
   }
 
   .post-body :global(hr) {

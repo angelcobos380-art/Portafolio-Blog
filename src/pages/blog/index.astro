@@ -1,0 +1,218 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { formatDateEs, getPublicPosts } from '../../lib/cms';
+
+const cmsPosts = await getPublicPosts();
+const posts = cmsPosts.map((post) => ({
+  title: post.title,
+  slug: post.slug,
+  summary: post.excerpt?.trim() || 'Leer artículo completo.',
+  tags: post.tags,
+  coverImage: post.cover_image_url,
+  publishedLabel: formatDateEs(post.published_at),
+}));
+
+const allTags = Array.from(new Set(posts.flatMap((p) => p.tags))).sort((a, b) =>
+  a.localeCompare(b, 'es'),
+);
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+---
+
+<Layout
+  title="Notas técnicas — Angel Marco"
+  description="Artículos sobre arquitectura backend, FastAPI, bases de datos y desarrollo web."
+>
+  <div class="wrap blog-archive">
+    <header class="archive-head">
+      <div>
+        <h1>Notas técnicas</h1>
+        <p class="archive-sub">{posts.length} publicaciones disponibles</p>
+      </div>
+      <a class="btn-glass" href={`${base}rss.xml`}>RSS</a>
+    </header>
+
+    <div class="archive-controls">
+      <input
+        id="blog-search"
+        type="search"
+        placeholder="Buscar por título o tema…"
+        aria-label="Buscar publicaciones"
+        class="archive-input"
+      />
+
+      {allTags.length > 0 && (
+        <div class="archive-tags" id="blog-tag-filters" role="group" aria-label="Filtrar por etiqueta">
+          <button type="button" class="tag-btn is-active" data-tag="">
+            Todas
+          </button>
+          {allTags.map((tag) => (
+            <button type="button" class="tag-btn" data-tag={tag}>
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div class="archive-grid" id="blog-archive-list">
+      {posts.length > 0 ? (
+        posts.map((post) => (
+          <a
+            class="p-card post-box"
+            href={`${base}blog/${post.slug}`}
+            data-title={post.title.toLowerCase()}
+            data-summary={post.summary.toLowerCase()}
+            data-tags={post.tags.join(',').toLowerCase()}
+          >
+            <div class="p-card__top">
+              <span class="role-tag">{post.tags[0] ?? 'Artículo'}</span>
+              {post.publishedLabel && <span class="post-date">{post.publishedLabel}</span>}
+            </div>
+            <h3>{post.title}</h3>
+            {post.coverImage && (
+              <div class="p-card__media">
+                <img src={post.coverImage} alt={post.title} loading="lazy" />
+              </div>
+            )}
+            <p class="p-card__desc">{post.summary}</p>
+            <span class="read-cta">Leer artículo completo →</span>
+          </a>
+        ))
+      ) : (
+        <p class="empty-state">No hay publicaciones todavía.</p>
+      )}
+    </div>
+
+    <p class="empty-state" id="blog-empty-filter" hidden>
+      No hay publicaciones que coincidan con el filtro actual.
+    </p>
+  </div>
+</Layout>
+
+<script>
+  const searchInput = document.getElementById('blog-search') as HTMLInputElement | null;
+  const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('#blog-tag-filters .tag-btn'));
+  const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('#blog-archive-list .post-box'));
+  const emptyState = document.getElementById('blog-empty-filter');
+
+  const params = new URLSearchParams(window.location.search);
+  let activeTag = (params.get('tag') || '').toLowerCase();
+
+  function syncTagButtons() {
+    tagButtons.forEach((btn) => {
+      const value = (btn.dataset.tag || '').toLowerCase();
+      btn.classList.toggle('is-active', value === activeTag);
+    });
+  }
+
+  function applyFilters() {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const title = card.dataset.title || '';
+      const summary = card.dataset.summary || '';
+      const tags = (card.dataset.tags || '').split(',').filter(Boolean);
+
+      const matchesQuery = !query || title.includes(query) || summary.includes(query);
+      const matchesTag = !activeTag || tags.includes(activeTag);
+      const show = matchesQuery && matchesTag;
+
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    if (emptyState) emptyState.hidden = visible > 0 || cards.length === 0;
+  }
+
+  tagButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTag = (btn.dataset.tag || '').toLowerCase();
+      syncTagButtons();
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', applyFilters);
+
+  syncTagButtons();
+  applyFilters();
+</script>
+
+<style>
+  .blog-archive {
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .archive-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .archive-head h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+  }
+
+  .archive-sub {
+    margin: 0.25rem 0 0;
+    color: var(--ink-muted);
+    font-size: 0.9rem;
+  }
+
+  .archive-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .archive-input {
+    width: 100%;
+    max-width: 420px;
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.92rem;
+  }
+
+  .archive-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tag-btn {
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .tag-btn.is-active {
+    border-color: var(--cyan);
+    color: var(--ink);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .archive-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1rem;
+  }
+</style>

@@ -88,16 +88,21 @@ interface Paginated<T> {
 
 const BASE_URL = import.meta.env.PUBLIC_CMS_BASE_URL;
 
-async function fetchJson<T>(path: string): Promise<T | null> {
+async function fetchJson<T>(path: string, attempts = 2): Promise<T | null> {
   if (!BASE_URL) return null;
-  try {
-    const res = await fetch(`${BASE_URL}${path}`, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch (err) {
-    console.warn(`[cms] No se pudo cargar ${path}`, err);
-    return null;
+  for (let i = 0; i < attempts; i += 1) {
+    try {
+      const res = await fetch(`${BASE_URL}${path}`, { signal: AbortSignal.timeout(45000) });
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch (err) {
+      if (i === attempts - 1) {
+        console.warn(`[cms] No se pudo cargar ${path}`, err);
+        return null;
+      }
+    }
   }
+  return null;
 }
 
 export async function getPublicPosts(): Promise<PublicPostListItem[]> {
@@ -137,6 +142,27 @@ export function excerpt(markdown: string, max = 160): string {
     .replace(/\s+/g, ' ')
     .trim();
   return plain.length > max ? `${plain.slice(0, max).trimEnd()}…` : plain;
+}
+
+export function readingTimeMinutes(htmlOrMarkdown: string): number {
+  const plain = htmlOrMarkdown
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = plain ? plain.split(' ').length : 0;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+export function formatDateEs(iso?: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
 }
 
 export function tokensToCssVars(tokens?: TemplateTokens | null): string {
